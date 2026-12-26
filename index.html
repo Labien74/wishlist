@@ -95,7 +95,8 @@ const GIFTS = [
   {title: 'Крупное', note: 'Лучше вскладчину.', book: true, items: [
     {id: 'pocketbook', name: 'PocketBook Era', text: 'Электронная книга.'},
     {id: 'sleeping-bag', name: 'Спальник', text: 'TRAMP Fjord T-Loft Compact или похожий: лимит комфорта −5, на рост 165 см. Если разбираешься в спальниках, можешь просто посоветовать, это тоже хорошо.', link: 'https://tbilisi.oge.ge/product/spalnyj-meshok-tramp-fjord-t-loft-compact/', linkText: 'Этот спальник в магазине'},
-    {id: 'allergy', name: 'Анализ на аллергены', text: 'Например, в клинике «Аллергия XXI».', link: 'https://allergyxxi.ge/en/', linkText: 'Сайт клиники'},
+    {id: 'allergy', name: 'Анализ на аллергены', text: 'Например, в клинике «Аллергия XXI» или в лаборатории Synevo.', links: [['Аллергия XXI', 'https://allergyxxi.ge/en/'], ['Анализы в Synevo', 'https://synevo.ge/en/product-category/allergology/']]},
+    {id: 'silver-chain', name: 'Серебряная цепочка', limit: 3},
   ]},
   {title: 'Сертификации', note: 'Попытка экзамена на Scrum.org.', book: true, items: [
     {id: 'psm-1', name: 'Professional Scrum Master I', text: 'PSM I, базовый экзамен скрам-мастера.', link: 'https://www.scrum.org/assessments/professional-scrum-master-i-certification'},
@@ -113,8 +114,8 @@ const GIFTS = [
     {name: 'Сертификат на массаж', text: 'Всегда кстати.'},
   ]},
   {title: 'Без денег', items: [
-    {name: 'Открытка с памятной историей про меня и тебя'},
-    {name: 'Открытка с твоей любимой историей', text: 'Любой, необязательно про меня.'},
+    {name: 'Открытка с памятной историей про меня и тебя', text: 'Обязательно с подписью, от кого. Можно одностраничную, как карточку.'},
+    {name: 'Открытка с твоей любимой историей', text: 'Любой, необязательно про меня. Тоже с подписью.'},
     {name: 'Партия по сети', text: 'Stellaris, Civilization 5 или 6, Old World или предложи своё.'},
     {name: 'Организовать хайк', text: 'Куда-нибудь в красивое место.'},
   ]},
@@ -134,14 +135,15 @@ for (const g of GIFTS) {
     const li = el('li'), d = el('div');
     d.append(el('b', i.name));
     if (i.text) d.append(el('span', i.text));
-    if (i.link) { const a = el('a', i.linkText || 'Страница экзамена'); a.href = i.link; a.setAttribute('aria-label', a.textContent + ': ' + i.name); a.target = '_blank'; a.rel = 'noopener'; d.append(a); }
+    for (const [t, url] of i.links || (i.link ? [[i.linkText || 'Страница экзамена', i.link]] : [])) { const a = el('a', t); a.href = url; a.setAttribute('aria-label', a.textContent + ': ' + i.name); a.target = '_blank'; a.rel = 'noopener'; d.append(a); }
     li.append(d);
     if (i.id) {
       const b = el('button', 'Забронировать');
       b.hidden = true;
       b.setAttribute('aria-label', 'Забронировать: ' + i.name);
       b.onclick = () => { current = i; $('dt').textContent = i.name; $('err').hidden = true; $('dlg').showModal(); };
-      buttons[i.id] = b;
+      buttons[i.id] = {b, limit: i.limit || 1, info: el('span')};
+      d.append(buttons[i.id].info);
       li.append(b);
     }
     ul.append(li);
@@ -151,14 +153,17 @@ for (const g of GIFTS) {
 }
 
 const say = t => notes.forEach(x => x.n.textContent = t);
-// known: коды, которые знает скрипт. Новый подарок без кнопки, пока скрипт не обновлён.
-const show = ({taken, known = ['pocketbook', 'sleeping-bag', 'allergy']}) => {
-  for (const x of notes) x.n.textContent = x.ids.some(id => known.includes(id)) ? 'Берёшь что-то отсюда? Забронируй, чтобы подарок не задвоился.' : BY_HAND;
-  for (const [id, b] of Object.entries(buttons)) {
-    b.hidden = !known.includes(id);
-    b.disabled = taken.includes(id);
-    b.textContent = b.disabled ? 'Занято' : 'Забронировать';
-    if (b.disabled) b.removeAttribute('aria-label');
+// taken: код подарка на каждую бронь. known: коды, которые знает скрипт, '*' = любые.
+const show = ({taken, known = []}) => {
+  const knows = id => known === '*' || known.includes(id);
+  for (const x of notes) x.n.textContent = x.ids.some(knows) ? 'Берёшь что-то отсюда? Забронируй, чтобы подарок не задвоился.' : BY_HAND;
+  for (const [id, {b, limit, info}] of Object.entries(buttons)) {
+    const left = Math.max(0, limit - taken.filter(t => t === id).length);
+    b.hidden = !knows(id);
+    b.disabled = !left;
+    b.textContent = left ? 'Забронировать' : 'Занято';
+    if (!left) b.removeAttribute('aria-label');
+    info.textContent = !knows(id) ? 'Чтобы забронировать, напиши мне.' : limit > 1 && left ? `Свободно ${left} из ${limit}.` : '';
   }
 };
 const call = async opt => {
@@ -182,7 +187,7 @@ $('form').onsubmit = async e => {
   $('ok').disabled = true; $('ok').textContent = 'Бронирую…'; $('err').hidden = true;
   try {
     // text/plain: иначе браузер шлёт preflight, а Apps Script на него не отвечает
-    const j = await call({method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({id: current.id, who: $('who').value.trim()})});
+    const j = await call({method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({id: current.id, title: current.name, limit: current.limit || 1, who: $('who').value.trim()})});
     show(j);
     if (j.ok) { $('dlg').close(); notes.find(x => x.ids.includes(current.id)).n.textContent = 'Готово, «' + current.name + '» за тобой. Спасибо!'; }
     else { $('err').textContent = 'Этот подарок только что забронировали.'; $('err').hidden = false; }
