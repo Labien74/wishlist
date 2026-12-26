@@ -31,6 +31,7 @@ li>div{flex:1 1 260px}
 b{font-weight:600;font-size:19px}
 li span{display:block;color:var(--soft)}
 a{color:var(--red)}
+li a{display:block;width:fit-content;padding:4px 0}
 button{font:600 16px "Golos Text",system-ui,sans-serif;min-height:44px;padding:0 20px;border-radius:22px;border:2px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 button.quiet{background:none;color:var(--red)}
 button:disabled{background:#dfe9ea;border-color:#dfe9ea;color:var(--soft);cursor:default}
@@ -96,7 +97,11 @@ const GIFTS = [
   {title: 'Крупное', note: 'Можно вскладчину.', book: true, items: [
     {id: 'pocketbook', name: 'PocketBook Era', text: 'Электронная книга.'},
     {id: 'sleeping-bag', name: 'Спальник', text: 'Температура экстрима −5.'},
-    {id: 'scrum', name: 'Сертификация Scrum.org', text: 'Попытка экзамена, подойдёт любой.', link: ['Список экзаменов', 'https://www.scrum.org/professional-scrum-certifications/professional-scrum-master-assessments']},
+    {id: 'scrum', name: 'Сертификация Scrum.org', text: 'Попытка экзамена. Больше всего хочу эти два, но подойдёт любой.', links: [
+      ['Professional Scrum Master – AI Essentials', 'https://www.scrum.org/assessments/professional-scrum-master-ai-essentials-certification'],
+      ['Professional Agile Leadership (PAL I)', 'https://www.scrum.org/assessments/professional-agile-leadership-certification'],
+      ['Экзамены для скрам-мастеров', 'https://www.scrum.org/professional-scrum-certifications/professional-scrum-master-assessments'],
+    ]},
     {id: 'allergy', name: 'Анализ на аллергены', text: 'Можно сертификатом в лабораторию.'},
   ]},
   {title: 'Небольшое', note: 'Бронировать не нужно, много не бывает.', items: [
@@ -130,7 +135,7 @@ for (const g of GIFTS) {
     const li = el('li'), d = el('div');
     d.append(el('b', i.name));
     if (i.text) d.append(el('span', i.text));
-    if (i.link) { const a = el('a', i.link[0]); a.href = i.link[1]; a.target = '_blank'; a.rel = 'noopener'; d.append(a); }
+    for (const [t, url] of i.links || []) { const a = el('a', t); a.href = url; a.target = '_blank'; a.rel = 'noopener'; d.append(a); }
     li.append(d);
     if (i.id) {
       const b = el('button', 'Забронировать');
