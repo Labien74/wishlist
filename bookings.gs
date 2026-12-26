@@ -4,8 +4,10 @@
 const GIFTS = {
   'pocketbook': 'PocketBook Era',
   'sleeping-bag': 'Спальник',
-  'scrum': 'Сертификация Scrum.org',
   'allergy': 'Анализ на аллергены',
+  'psm-1': 'Экзамен PSM I',
+  'psm-ai': 'Экзамен PSM – AI Essentials',
+  'pal-1': 'Экзамен PAL I',
 };
 
 function sheet_() {
@@ -17,7 +19,7 @@ function taken_() {
 }
 
 function reply_(data) {
-  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({...data, known: Object.keys(GIFTS)})).setMimeType(ContentService.MimeType.JSON);
 }
 
 // Наружу отдаём только коды занятых подарков, без имён.
