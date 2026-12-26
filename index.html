@@ -163,7 +163,7 @@ const show = ({taken, known = []}) => {
     b.disabled = !left;
     b.textContent = left ? 'Забронировать' : 'Занято';
     if (!left) b.removeAttribute('aria-label');
-    info.textContent = !knows(id) ? 'Чтобы забронировать, напиши мне.' : limit > 1 && left ? `Свободно ${left} из ${limit}.` : '';
+    info.textContent = knows(id) ? '' : 'Чтобы забронировать, напиши мне.';
   }
 };
 const call = async opt => {
